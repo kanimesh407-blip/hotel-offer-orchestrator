@@ -1,0 +1,23 @@
+name: Verify hotel offers
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: docker compose up -d --build --wait
+      - run: curl --fail --retry 15 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/health
+      - run: npm run test:integration
+      - if: failure()
+        run: docker compose logs --tail=120
+      - if: always()
+        run: docker compose down -v
