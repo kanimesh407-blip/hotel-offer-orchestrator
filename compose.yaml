@@ -1,0 +1,45 @@
+name: hotel-offers
+x-app: &app
+  image: hotel-offers-local:1
+  build: .
+  restart: on-failure
+  init: true
+  environment: &env
+    TEMPORAL_ADDRESS: temporal:7233
+    REDIS_URL: redis://redis:6379
+    SUPPLIER_BASE_URL: http://api:3000
+services:
+  redis:
+    image: redis:7.4.2-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  temporal:
+    image: temporalio/temporal:1.4.1
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--ui-port", "8233"]
+    ports:
+      - "127.0.0.1:8233:8233"
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
+      interval: 3s
+      timeout: 4s
+      retries: 25
+  api:
+    <<: *app
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-3000}:3000"
+    environment:
+      <<: *env
+      SUPPLIER_A_DOWN: "${SUPPLIER_A_DOWN:-0}"
+      SUPPLIER_B_DOWN: "${SUPPLIER_B_DOWN:-0}"
+    depends_on:
+      temporal: {condition: service_healthy}
+  worker:
+    <<: *app
+    command: ["node", "dist/worker.js"]
+    depends_on:
+      api: {condition: service_started}
+      redis: {condition: service_healthy}
+      temporal: {condition: service_healthy}

@@ -1,0 +1,128 @@
+{
+  "info": {
+    "name": "Hotel Offer Orchestrator",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Suppliers healthy",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Contract', () => { const data = pm.response.json(); pm.expect(data.suppliers).to.eql({A:'up', B:'up'}); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Compare Delhi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=delhi"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Contract', () => { const data = pm.response.json(); pm.expect(data.map(r=>r.price)).to.eql([4400,5340,5900,8200]); pm.expect(data[1].supplier).to.equal('Supplier B'); pm.expect(data[2].supplier).to.equal('Supplier A'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Range includes endpoints",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=delhi&minPrice=5340&maxPrice=5900"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Contract', () => { const data = pm.response.json(); pm.expect(data.map(r=>r.name)).to.eql(['Holtin','Radison']); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown city",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=atlantis"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Contract', () => { const data = pm.response.json(); pm.expect(data).to.eql([]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid range",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=delhi&minPrice=7500&maxPrice=4500"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('Contract', () => { const data = pm.response.json(); pm.expect(data.error).to.be.a('string'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tie prefers A",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/hotels?city=mumbai"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Contract', () => { const data = pm.response.json(); pm.expect(data[0].supplier).to.equal('Supplier A'); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
